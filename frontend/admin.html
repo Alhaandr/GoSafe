@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoSafe&Lux — Moderator & Verification Portal</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    body {
+      background-color: #f1f5f9;
+      padding: 20px;
+      display: block;
+      min-height: 100vh;
+    }
+    .admin-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      padding: 24px;
+    }
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    .admin-header h1 {
+      font-size: 20px;
+      color: #075e54;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: #075e54;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .tab-btn.active {
+      background: #075e54;
+      color: #ffffff;
+    }
+    .corrections-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .corrections-table th, .corrections-table td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .corrections-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-pending { background: #fef3c7; color: #b45309; }
+    .badge-approved { background: #dcfce7; color: #15803d; }
+    .badge-rejected { background: #fee2e2; color: #b91c1c; }
+    .btn-approve {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .btn-reject {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-container">
+    <div class="admin-header">
+      <h1>📋 GoSafe&Lux Community Verification & Moderation</h1>
+      <a href="/" class="btn secondary" style="text-decoration:none;">← Back to Chat App</a>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-val" id="statLocations">-</div>
+        <div class="stat-label">Verified Landmarks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statCityRoutes">-</div>
+        <div class="stat-label">City Routes (Keke/Bus)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statIntercity">-</div>
+        <div class="stat-label">Intercity Routes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statPending">-</div>
+        <div class="stat-label">Pending Community Reports</div>
+      </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-status="pending">Pending Review</button>
+      <button class="tab-btn" data-status="approved">Approved & Applied</button>
+      <button class="tab-btn" data-status="rejected">Rejected</button>
+      <button class="tab-btn" data-status="all">All Submissions</button>
+    </div>
+
+    <!-- Submissions Table -->
+    <div style="overflow-x: auto;">
+      <table class="corrections-table">
+        <thead>
+          <tr>
+            <th>Route / Location</th>
+            <th>Type</th>
+            <th>Suggested Fare</th>
+            <th>User Notes / Reason</th>
+            <th>Submitted By</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="correctionsBody">
+          <tr><td colspan="8" class="empty-state">Loading community corrections...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let currentFilter = "pending";
+
+    async function loadStats() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        const stats = data.database_stats;
+        document.getElementById("statLocations").innerText = stats.locations || 0;
+        document.getElementById("statCityRoutes").innerText = stats.city_routes || 0;
+        document.getElementById("statIntercity").innerText = stats.intercity_routes || 0;
+        document.getElementById("statPending").innerText = stats.community_corrections || 0;
+      } catch (e) {
+        console.error("Failed to load stats", e);
+      }
+    }
+
+    async function loadCorrections() {
+      const tbody = document.getElementById("correctionsBody");
+      try {
+        const res = await fetch(`/api/corrections?status=${currentFilter}`);
+        const data = await res.json();
+        tbody.innerHTML = "";
+
+        if (!data.corrections || data.corrections.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No ${currentFilter} corrections found in queue.</td></tr>`;
+          return;
+        }
+
+        data.corrections.forEach(c => {
+          const tr = document.createElement("tr");
+          const fareRange = (c.suggested_min_fare && c.suggested_max_fare) 
+            ? `₦${c.suggested_min_fare.toLocaleString()} - ₦${c.suggested_max_fare.toLocaleString()}`
+            : (c.suggested_min_fare ? `₦${c.suggested_min_fare.toLocaleString()}` : "N/A");
+
+          const statusClass = `badge-${c.status}`;
+          const isPending = c.status === "pending";
+
+          tr.innerHTML = `
+            <td><strong>${c.origin_name || "N/A"}</strong> → <strong>${c.destination_name || "N/A"}</strong></td>
+            <td><span class="badge" style="background:#f1f5f9; color:#475569;">${c.route_type.toUpperCase()}</span></td>
+            <td style="color:#0f766e; font-weight:bold;">${fareRange}</td>
+            <td style="max-width:240px;">${c.notes}</td>
+            <td>${c.submitted_by}</td>
+            <td style="font-size:11px; color:#64748b;">${c.submitted_at.split(' ')[0]}</td>
+            <td><span class="badge ${statusClass}">${c.status.toUpperCase()}</span></td>
+            <td>
+              ${isPending ? `
+                <button class="btn-approve" onclick="review('${c.id}', 'approved')">✓ Approve</button>
+                <button class="btn-reject" onclick="review('${c.id}', 'rejected')">✗ Reject</button>
+              ` : `<span style="font-size:11px; color:#94a3b8;">${c.reviewer_notes || "Resolved"}</span>`}
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Error loading corrections.</td></tr>`;
+      }
+    }
+
+    async function review(id, action) {
+      const note = prompt(`Enter optional reviewer note for ${action.toUpperCase()}:`, `Field verified on ${new Date().toISOString().split('T')[0]}`);
+      if (note === null) return;
+
+      try {
+        const res = await fetch(`/api/corrections/${id}/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: action, reviewer_notes: note })
+        });
+        const data = await res.json();
+        alert(`Correction marked as ${action.toUpperCase()}! ${action === 'approved' ? 'Live database route fares updated.' : ''}`);
+        loadCorrections();
+        loadStats();
+      } catch (err) {
+        alert("Error saving review action.");
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.getAttribute("data-status");
+        loadCorrections();
+      });
+    });
+
+    loadStats();
+    loadCorrections();
+  </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GoSafe&Lux — Kano AI Travel Assistant</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#075e54">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%3E<text y=%2226%22 font-size=%2224%22>🚖</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top WhatsApp-Style Header -->
+    <header class="app-header">
+      <div class="header-main">
+        <div class="avatar-badge">
+          <span>GL</span>
+        </div>
+        <div class="header-info">
+          <h2>GoSafe&Lux</h2>
+          <span class="status-indicator">
+            <span class="dot"></span> Kano Transit AI (Hausa / English)
+          </span>
+        </div>
+        <div class="header-actions">
+          <a href="/admin" class="icon-btn" title="Moderator Portal" style="text-decoration:none;">📋 Verify</a>
+          <button id="emergencyBtn" class="icon-btn danger" title="Kano Emergency Numbers">🚨 Help</button>
+          <button id="correctionModalBtn" class="icon-btn" title="Report a Fare Correction">📝 Report</button>
+        </div>
+      </div>
+
+      <!-- Mode & Tier Control Strip -->
+      <div class="control-strip">
+        <div class="mode-selector">
+          <button id="modeCityBtn" class="pill-btn active">🏙️ City (Cikin Gari)</button>
+          <button id="modeTravelBtn" class="pill-btn">🛣️ Travel (Matafiya)</button>
+        </div>
+
+        <div id="tierSelector" class="tier-selector hidden">
+          <span class="tier-label">Tier:</span>
+          <button id="tierAllBtn" class="tier-btn active">All</button>
+          <button id="tierSafeBtn" class="tier-btn">🛡️ Safe (Budget)</button>
+          <button id="tierLuxBtn" class="tier-btn">✨ Lux (AC/VIP)</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Chat Messages Container -->
+    <main class="chat-area" id="chatArea">
+      <div class="chat-intro-card">
+        <div class="intro-icon">🇳🇬</div>
+        <h3>Barka da zuwa GoSafe&Lux!</h3>
+        <p>Your grounded transit guide for Kano State. Real routes, fair fare ranges, and safety alerts.</p>
+        <div class="quick-chips" id="quickChips">
+          <button class="chip" data-query="How much is Keke from Sabon Gari to BUK New Campus?">Bata to BUK New Campus</button>
+          <button class="chip" data-query="Nawa ne kudin mota daga Tashar Unguwa Uku zuwa Abuja?">Unguwa Uku to Abuja (Hausa)</button>
+          <button class="chip" data-query="Compare Safe and Lux options to Lagos">Safe vs Lux to Lagos</button>
+          <button class="chip" data-query="Airport to Nasarawa GRA taxi fare and safety tips">Airport to Nasarawa GRA</button>
+          <button class="chip" data-query="How do I get to Kantin Kwari market from Naibawa?">Naibawa to Kwari Market</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Input Bar -->
+    <footer class="app-footer">
+      <div class="input-row">
+        <button id="voiceBtn" class="icon-btn mic-btn" title="Hold or Click to Speak (Hausa/English)">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+            <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+          </svg>
+        </button>
+
+        <textarea id="messageInput" rows="1" placeholder="Ask route, fare range, or safety in Hausa or English..."></textarea>
+
+        <button id="sendBtn" class="icon-btn send-btn" title="Send Query">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </div>
+      <div id="recordingStatus" class="recording-bar hidden">
+        <span class="pulsing-record-dot"></span>
+        <span id="recordingText">Listening (Hausa / English)...</span>
+        <button id="cancelRecordBtn" class="text-link">Cancel</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Report Fare Correction Modal -->
+  <div id="correctionModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>📝 Report a Fare or Route Correction</h3>
+        <button id="closeCorrectionModal" class="close-btn">&times;</button>
+      </div>
+      <form id="correctionForm">
+        <div class="form-group">
+          <label>Route Mode:</label>
+          <select id="corrRouteType">
+            <option value="city">Within Kano City (Adaidaita Sahu / Bus)</option>
+            <option value="intercity">Interstate Travel (Motor Park)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Origin (e.g. Bata):</label>
+            <input type="text" id="corrOrigin" required placeholder="Where from?">
+          </div>
+          <div class="form-group">
+            <label>Destination (e.g. BUK):</label>
+            <input type="text" id="corrDestination" required placeholder="Where to?">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Observed Min Fare (₦):</label>
+            <input type="number" id="corrMinFare" placeholder="e.g. 300">
+          </div>
+          <div class="form-group">
+            <label>Observed Max Fare (₦):</label>
+            <input type="number" id="corrMaxFare" placeholder="e.g. 500">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Correction Notes / Reason:</label>
+          <textarea id="corrNotes" required placeholder="e.g. Fuel price increase, road construction along Katsina road..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Your Name / Role (Optional):</label>
+          <input type="text" id="corrSubmittedBy" placeholder="e.g. Keke Driver / BUK Student">
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelCorrBtn" class="btn secondary">Cancel</button>
+          <button type="submit" class="btn primary">Submit for Verification</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Emergency Contacts Modal -->
+  <div id="emergencyModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🚨 Kano State Emergency Contacts</h3>
+        <button id="closeEmergencyModal" class="close-btn">&times;</button>
+      </div>
+      <div id="emergencyList" class="emergency-list">
+        <p>Loading emergency registry...</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="closeEmergencyBtn" class="btn primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

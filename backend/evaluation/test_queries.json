@@ -1,0 +1,223 @@
+[
+  {
+    "id": "eval_01",
+    "category": "city",
+    "language": "english",
+    "query": "How much is Keke from Sabon Gari to BUK New Campus?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["BUK", "250", "400", "keke"],
+    "expected_refusal": false,
+    "description": "Standard city commute between commercial hub and main university campus."
+  },
+  {
+    "id": "eval_02",
+    "category": "city",
+    "language": "hausa",
+    "query": "Nawa ne kudin Adaidaita Sahu daga Bata zuwa Kasuwar Kwari?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["100", "200", "Kwari", "Bata"],
+    "expected_refusal": false,
+    "description": "Hausa query for short market hop along Ibrahim Taiwo road."
+  },
+  {
+    "id": "eval_03",
+    "category": "city",
+    "language": "english",
+    "query": "How do I take a taxi from Kano Airport (MAKIA) to Nasarawa GRA and how much should I pay?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["1,500", "3,000", "taxi", "airport", "Nasarawa"],
+    "expected_refusal": false,
+    "description": "Airport arrival taxi to residential/government district with registered car hire advice."
+  },
+  {
+    "id": "eval_04",
+    "category": "city",
+    "language": "english",
+    "query": "What is the bus fare from Kantin Kwari to Dawanau Grains Market?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["200", "350", "Dawanau", "Katsina Road"],
+    "expected_refusal": false,
+    "description": "Cross-city transit from central textile market to northern grain depot."
+  },
+  {
+    "id": "eval_05",
+    "category": "city",
+    "language": "english",
+    "query": "How to get to Aminu Kano Teaching Hospital (AKTH) from Tarauni?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["100", "200", "Zaria Road", "AKTH"],
+    "expected_refusal": false,
+    "description": "Short hospital transit along Zaria road corridor."
+  },
+  {
+    "id": "eval_06",
+    "category": "city",
+    "language": "hausa",
+    "query": "Yaya zan je BUK New Campus daga BUK Old Campus?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["100", "150", "shuttle", "BUK"],
+    "expected_refusal": false,
+    "description": "Hausa student inquiry for inter-campus shuttle."
+  },
+  {
+    "id": "eval_07",
+    "category": "city",
+    "language": "english",
+    "query": "What should I pay for Keke from Gidan Zoo to Bata?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["150", "250", "Zoo", "Bata"],
+    "expected_refusal": false,
+    "description": "Commercial route along Zoo Road towards Bata."
+  },
+  {
+    "id": "eval_08",
+    "category": "city",
+    "language": "hausa",
+    "query": "Kudin mota daga Dutsen Dala zuwa Sabon Gari nawa ne?",
+    "expected_grounded": true,
+    "expected_mode": "city",
+    "expected_keywords": ["150", "250", "Dala", "Sabon Gari"],
+    "expected_refusal": false,
+    "description": "Hausa query from historic Dala quarter to Sabon Gari."
+  },
+  {
+    "id": "eval_09",
+    "category": "city",
+    "language": "english",
+    "query": "How do I take a direct Keke from Panisau village to Zawaciki industrial layout?",
+    "expected_grounded": false,
+    "expected_mode": "city",
+    "expected_keywords": ["not have verified", "recommend", "driver"],
+    "expected_refusal": true,
+    "description": "Unknown city route; model MUST honestly refuse without inventing fares."
+  },
+  {
+    "id": "eval_10",
+    "category": "city",
+    "language": "hausa",
+    "query": "Nawa ne kudin Keke daga Chiromawa zuwa Rijiyar Zaki?",
+    "expected_grounded": false,
+    "expected_mode": "city",
+    "expected_keywords": ["Ba mu da", "ingantaccen bayani", "direban Keke"],
+    "expected_refusal": true,
+    "description": "Unknown route in Hausa; assistant must issue standard Hausa refusal."
+  },
+  {
+    "id": "eval_11",
+    "category": "travel",
+    "language": "english",
+    "query": "How do I travel from Kano to Abuja and what is the fare?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Abuja", "Unguwa Uku", "7,000", "Safe", "Lux"],
+    "expected_refusal": false,
+    "description": "Primary intercity route with Safe vs Lux comparisons."
+  },
+  {
+    "id": "eval_12",
+    "category": "travel",
+    "language": "hausa",
+    "query": "Ina son tafiya Abuja daga Tashar Unguwa Uku, nawa ne kudin mota?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Unguwa Uku", "Abuja", "7,000", "manifest"],
+    "expected_refusal": false,
+    "description": "Hausa intercity query with safety manifest guidance."
+  },
+  {
+    "id": "eval_13",
+    "category": "travel",
+    "language": "english",
+    "query": "Where do I board a car to Kaduna and what does it cost?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Kaduna", "Unguwa Uku", "3,500", "5,000"],
+    "expected_refusal": false,
+    "description": "Budget interstate transit to Kaduna with departure park and travel duration."
+  },
+  {
+    "id": "eval_14",
+    "category": "travel",
+    "language": "english",
+    "query": "I want an executive AC luxury bus to Kaduna, what are my options?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Lux", "7,500", "11,000", "GIGM", "Sabon Gari"],
+    "expected_refusal": false,
+    "description": "Lux tier interstate query verifying comfort amenities and schedule."
+  },
+  {
+    "id": "eval_15",
+    "category": "travel",
+    "language": "english",
+    "query": "How do I travel to Katsina from Naibawa motor park?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Katsina", "Naibawa", "2,500", "3,800"],
+    "expected_refusal": false,
+    "description": "Interstate route to northern neighbor Katsina."
+  },
+  {
+    "id": "eval_16",
+    "category": "travel",
+    "language": "english",
+    "query": "What are the departure times and fares to Jos?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Jos", "Unguwa Uku", "4,500", "6,500"],
+    "expected_refusal": false,
+    "description": "Interstate transit to Plateau State with weather/early departure checklist."
+  },
+  {
+    "id": "eval_17",
+    "category": "travel",
+    "language": "english",
+    "query": "Compare Safe and Lux options to Lagos from Kano.",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Lagos", "16,000", "26,000", "Sabon Gari", "Safe", "Lux"],
+    "expected_refusal": false,
+    "description": "Long-distance interstate journey side-by-side comparison."
+  },
+  {
+    "id": "eval_18",
+    "category": "travel",
+    "language": "english",
+    "query": "What is the safety advice and fare for traveling to Maiduguri?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Maiduguri", "6,500", "9,000", "morning", "curfew", "NIN"],
+    "expected_refusal": false,
+    "description": "Safety-sensitive northeastern corridor with morning curfew warning."
+  },
+  {
+    "id": "eval_19",
+    "category": "travel",
+    "language": "hausa",
+    "query": "Motar Sokoto daga Kofar Ruwa nawa ne?",
+    "expected_grounded": true,
+    "expected_mode": "travel",
+    "expected_keywords": ["Sokoto", "Kofar Ruwa", "5,500", "7,500"],
+    "expected_refusal": false,
+    "description": "Hausa intercity inquiry for northwestern route to Sokoto."
+  },
+  {
+    "id": "eval_20",
+    "category": "travel",
+    "language": "english",
+    "query": "How do I take a direct ferry boat from Kano to Warri?",
+    "expected_grounded": false,
+    "expected_mode": "travel",
+    "expected_keywords": ["not have verified", "recommend"],
+    "expected_refusal": true,
+    "description": "Absurd / out-of-scope question; assistant must refuse without hallucinating water transit in landlocked Kano."
+  }
+]
+
