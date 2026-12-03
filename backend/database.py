@@ -124,11 +124,74 @@ def init_db() -> None:
             verification_status TEXT DEFAULT 'PLACEHOLDER'
         );
 
+        CREATE TABLE IF NOT EXISTS registered_drivers (
+            id TEXT PRIMARY KEY,
+            full_name TEXT NOT NULL,
+            phone_number TEXT NOT NULL,
+            vehicle_type TEXT NOT NULL,
+            plate_number TEXT NOT NULL,
+            union_or_badge_no TEXT,
+            primary_park_or_base TEXT NOT NULL,
+            nin_number TEXT,
+            emergency_contact TEXT,
+            status TEXT DEFAULT 'active',
+            registered_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS registered_passengers (
+            id TEXT PRIMARY KEY,
+            full_name TEXT NOT NULL,
+            phone_number TEXT NOT NULL,
+            email TEXT,
+            residential_area TEXT,
+            frequent_route TEXT,
+            emergency_contact_name TEXT,
+            emergency_contact_phone TEXT NOT NULL,
+            registered_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS registered_waybills (
+            id TEXT PRIMARY KEY,
+            tracking_code TEXT UNIQUE NOT NULL,
+            service_type TEXT NOT NULL,           -- city_courier, interstate_waybill
+            sender_name TEXT NOT NULL,
+            sender_phone TEXT NOT NULL,
+            pickup_address TEXT NOT NULL,
+            receiver_name TEXT NOT NULL,
+            receiver_phone TEXT NOT NULL,
+            delivery_address TEXT NOT NULL,
+            destination_city TEXT NOT NULL,
+            package_category TEXT NOT NULL,
+            weight_kg REAL NOT NULL,
+            declared_value_ngn INTEGER NOT NULL,
+            is_fragile INTEGER DEFAULT 0,
+            speed_tier TEXT DEFAULT 'standard',   -- standard, express
+            delivery_fee_ngn INTEGER NOT NULL,
+            assigned_operator_or_driver TEXT,
+            current_hub TEXT,
+            status TEXT DEFAULT 'registered',     -- registered, received_at_hub, in_transit, out_for_delivery, delivered
+            notes TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS waybill_tracking_events (
+            id TEXT PRIMARY KEY,
+            waybill_id TEXT NOT NULL,
+            status TEXT NOT NULL,
+            location TEXT NOT NULL,
+            description TEXT NOT NULL,
+            timestamp TEXT NOT NULL,
+            FOREIGN KEY (waybill_id) REFERENCES registered_waybills(id)
+        );
+
         -- Performance Indexes for search
         CREATE INDEX IF NOT EXISTS idx_city_routes_nodes ON city_routes(origin_location_id, destination_location_id);
         CREATE INDEX IF NOT EXISTS idx_intercity_dest ON intercity_routes(destination_city);
         CREATE INDEX IF NOT EXISTS idx_locations_name ON locations(name);
         CREATE INDEX IF NOT EXISTS idx_corrections_status ON community_corrections(status);
+        CREATE INDEX IF NOT EXISTS idx_waybill_tracking ON registered_waybills(tracking_code);
+        CREATE INDEX IF NOT EXISTS idx_drivers_phone ON registered_drivers(phone_number);
+        CREATE INDEX IF NOT EXISTS idx_passengers_phone ON registered_passengers(phone_number);
         """)
     conn.close()
 
@@ -398,8 +461,335 @@ def get_database_stats() -> Dict[str, int]:
     conn = get_connection()
     cursor = conn.cursor()
     stats = {}
-    for table in ["locations", "city_routes", "motor_parks", "operators", "intercity_routes", "community_corrections", "emergency_contacts"]:
+    for table in [
+        "locations", "city_routes", "motor_parks", "operators", "intercity_routes", 
+        "community_corrections", "emergency_contacts", 
+        "registered_drivers", "registered_passengers", "registered_waybills"
+    ]:
         cursor.execute(f"SELECT COUNT(*) FROM {table}")
         stats[table] = cursor.fetchone()[0]
     conn.close()
     return stats
+
+# --- Driver Registration & Management ---
+def register_driver(data: Dict[str, Any]) -> str:
+    """Register a new commercial or courier driver in Kano."""
+    driver_id = f"DRV-KN-{uuid.uuid4().hex[:6].upper()}"
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_connection()
+    with conn:
+        conn.execute("""
+            INSERT INTO registered_drivers (
+                id, full_name, phone_number, vehicle_type, plate_number,
+                union_or_badge_no, primary_park_or_base, nin_number,
+                emergency_contact, status, registered_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            driver_id,
+            data.get("full_name", "").strip(),
+            data.get("phone_number", "").strip(),
+            data.get("vehicle_type", "Adaidaita Sahu (Keke)"),
+            data.get("plate_number", "").strip().upper(),
+            data.get("union_or_badge_no", "").strip(),
+            data.get("primary_park_or_base", "").strip(),
+            data.get("nin_number", "").strip(),
+            data.get("emergency_contact", "").strip(),
+            data.get("status", "active"),
+            now_str
+        ))
+    conn.close()
+    return driver_id
+
+def get_drivers(query: Optional[str] = None, status: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Retrieve registered drivers with optional search."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    sql = "SELECT * FROM registered_drivers WHERE 1=1"
+    params = []
+    if status and status != "all":
+        sql += " AND status = ?"
+        params.append(status)
+    if query:
+        q = f"%{query.strip().lower()}%"
+        sql += " AND (lower(full_name) LIKE ? OR lower(phone_number) LIKE ? OR lower(plate_number) LIKE ? OR lower(primary_park_or_base) LIKE ?)"
+        params.extend([q, q, q, q])
+    sql += " ORDER BY registered_at DESC"
+    cursor.execute(sql, params)
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+# --- Passenger Registration & Management ---
+def register_passenger(data: Dict[str, Any]) -> str:
+    """Register a frequent commuter or traveler for safety & dispatch records."""
+    passenger_id = f"PSG-KN-{uuid.uuid4().hex[:6].upper()}"
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_connection()
+    with conn:
+        conn.execute("""
+            INSERT INTO registered_passengers (
+                id, full_name, phone_number, email, residential_area,
+                frequent_route, emergency_contact_name, emergency_contact_phone,
+                registered_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            passenger_id,
+            data.get("full_name", "").strip(),
+            data.get("phone_number", "").strip(),
+            data.get("email", "").strip(),
+            data.get("residential_area", "").strip(),
+            data.get("frequent_route", "").strip(),
+            data.get("emergency_contact_name", "").strip(),
+            data.get("emergency_contact_phone", "").strip(),
+            now_str
+        ))
+    conn.close()
+    return passenger_id
+
+def get_passengers(query: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Retrieve registered passengers."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    sql = "SELECT * FROM registered_passengers WHERE 1=1"
+    params = []
+    if query:
+        q = f"%{query.strip().lower()}%"
+        sql += " AND (lower(full_name) LIKE ? OR lower(phone_number) LIKE ? OR lower(residential_area) LIKE ? OR lower(frequent_route) LIKE ?)"
+        params.extend([q, q, q, q])
+    sql += " ORDER BY registered_at DESC"
+    cursor.execute(sql, params)
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+# --- Courier & Waybill Delivery Engine ---
+INTERSTATE_BASE_RATES = {
+    "abuja": 3000,
+    "kaduna": 2000,
+    "jos": 2500,
+    "katsina": 1800,
+    "sokoto": 3200,
+    "maiduguri": 3800,
+    "lagos": 5500,
+    "zaria": 1600,
+    "bauchi": 2400,
+    "gombe": 2800,
+    "yola": 4000,
+    "port harcourt": 6500,
+    "ibadan": 5000,
+}
+
+def estimate_courier_fee(
+    service_type: str = "city_courier",
+    weight_kg: float = 1.0,
+    destination_city: str = "Kano",
+    speed: str = "standard",
+    is_fragile: bool = False,
+    declared_value: int = 0
+) -> Dict[str, Any]:
+    """Calculate grounded courier dispatch and interstate waybill delivery rates."""
+    weight = max(0.5, float(weight_kg))
+    dest_clean = (destination_city or "Kano").strip().lower()
+    
+    if service_type == "city_courier" or dest_clean == "kano":
+        base_fee = 600
+        # ₦150 per extra kg above 2kg
+        weight_fee = int(max(0, weight - 2.0) * 150)
+        speed_surcharge = 400 if speed.lower() == "express" else 0
+        fragile_fee = 250 if is_fragile else 0
+        insurance_fee = int(declared_value * 0.01) if declared_value > 20000 else 0
+        total_fee = base_fee + weight_fee + speed_surcharge + fragile_fee + insurance_fee
+        eta = "2 - 4 hours (Same Day)" if speed.lower() == "express" else "Within 24 hours"
+        vehicle_recommendation = "Motorcycle Dispatch Rider or Adaidaita Sahu (Keke)"
+    else:
+        # Interstate Waybill Cargo
+        base_fee = INTERSTATE_BASE_RATES.get(dest_clean, 3000)
+        # ₦200 per extra kg above 5kg
+        weight_fee = int(max(0, weight - 5.0) * 200)
+        speed_surcharge = 1500 if speed.lower() == "express" else 0
+        fragile_fee = 500 if is_fragile else 0
+        insurance_fee = int(declared_value * 0.01) if declared_value > 50000 else 0
+        total_fee = base_fee + weight_fee + speed_surcharge + fragile_fee + insurance_fee
+        eta = "Next Day Morning" if speed.lower() == "express" else "24 - 48 hours"
+        vehicle_recommendation = "Interstate Sienna / Commercial Luxury Bus Terminal Office"
+
+    return {
+        "service_type": service_type,
+        "destination_city": destination_city,
+        "weight_kg": weight,
+        "speed": speed,
+        "base_fee_ngn": base_fee,
+        "weight_fee_ngn": weight_fee,
+        "speed_surcharge_ngn": speed_surcharge,
+        "fragile_fee_ngn": fragile_fee,
+        "insurance_fee_ngn": insurance_fee,
+        "total_fee_ngn": total_fee,
+        "estimated_arrival": eta,
+        "recommended_carrier": vehicle_recommendation
+    }
+
+def register_waybill(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Register and dispatch a waybill consignment with tracking generation."""
+    waybill_id = f"WB-{uuid.uuid4().hex[:8].upper()}"
+    tracking_code = f"GSL-WB-{uuid.uuid4().hex[:6].upper()}"
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    
+    service_type = data.get("service_type", "city_courier")
+    weight_kg = float(data.get("weight_kg", 1.0))
+    destination_city = data.get("destination_city", "Kano")
+    speed_tier = data.get("speed_tier", "standard")
+    is_fragile = 1 if data.get("is_fragile") else 0
+    declared_val = int(data.get("declared_value_ngn", 0) or 0)
+    
+    # Calculate fee if not provided
+    fee_estimate = estimate_courier_fee(
+        service_type=service_type,
+        weight_kg=weight_kg,
+        destination_city=destination_city,
+        speed=speed_tier,
+        is_fragile=bool(is_fragile),
+        declared_value=declared_val
+    )
+    delivery_fee = int(data.get("delivery_fee_ngn") or fee_estimate["total_fee_ngn"])
+    
+    current_hub = data.get("current_hub") or ("Kano Central Dispatch Hub" if service_type == "city_courier" else "Sabon Gari / Unguwa Uku Terminal")
+    status = data.get("status", "registered")
+
+    conn = get_connection()
+    with conn:
+        conn.execute("""
+            INSERT INTO registered_waybills (
+                id, tracking_code, service_type, sender_name, sender_phone,
+                pickup_address, receiver_name, receiver_phone, delivery_address,
+                destination_city, package_category, weight_kg, declared_value_ngn,
+                is_fragile, speed_tier, delivery_fee_ngn, assigned_operator_or_driver,
+                current_hub, status, notes, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            waybill_id,
+            tracking_code,
+            service_type,
+            data.get("sender_name", "").strip(),
+            data.get("sender_phone", "").strip(),
+            data.get("pickup_address", "").strip(),
+            data.get("receiver_name", "").strip(),
+            data.get("receiver_phone", "").strip(),
+            data.get("delivery_address", "").strip(),
+            destination_city.strip(),
+            data.get("package_category", "General Parcel"),
+            weight_kg,
+            declared_val,
+            is_fragile,
+            speed_tier,
+            delivery_fee,
+            data.get("assigned_operator_or_driver", "Pending Assignment"),
+            current_hub,
+            status,
+            data.get("notes", ""),
+            now_str
+        ))
+        
+        # Add initial tracking event
+        event_id = f"EVT-{uuid.uuid4().hex[:8]}"
+        conn.execute("""
+            INSERT INTO waybill_tracking_events (
+                id, waybill_id, status, location, description, timestamp
+            ) VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            event_id,
+            waybill_id,
+            status,
+            current_hub,
+            f"Waybill consignment registered and logged at {current_hub}.",
+            now_str
+        ))
+    conn.close()
+
+    return {
+        "waybill_id": waybill_id,
+        "tracking_code": tracking_code,
+        "delivery_fee_ngn": delivery_fee,
+        "status": status,
+        "current_hub": current_hub,
+        "created_at": now_str
+    }
+
+def get_waybills(query: Optional[str] = None, status: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Retrieve all waybills with optional search query."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    sql = "SELECT * FROM registered_waybills WHERE 1=1"
+    params = []
+    if status and status != "all":
+        sql += " AND status = ?"
+        params.append(status)
+    if query:
+        q = f"%{query.strip().lower()}%"
+        sql += """ AND (
+            lower(tracking_code) LIKE ? OR lower(sender_name) LIKE ? OR 
+            lower(receiver_name) LIKE ? OR lower(destination_city) LIKE ? OR
+            lower(pickup_address) LIKE ? OR lower(delivery_address) LIKE ?
+        )"""
+        params.extend([q, q, q, q, q, q])
+    sql += " ORDER BY created_at DESC"
+    cursor.execute(sql, params)
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+def get_waybill_by_tracking(tracking_code_or_id: str) -> Optional[Dict[str, Any]]:
+    """Fetch complete waybill details and tracking event history."""
+    if not tracking_code_or_id:
+        return None
+    code_clean = tracking_code_or_id.strip()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM registered_waybills 
+        WHERE lower(tracking_code) = ? OR lower(id) = ?
+    """, (code_clean.lower(), code_clean.lower()))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return None
+    
+    wb_dict = dict(row)
+    # Fetch events
+    cursor.execute("""
+        SELECT * FROM waybill_tracking_events 
+        WHERE waybill_id = ? 
+        ORDER BY timestamp ASC
+    """, (wb_dict["id"],))
+    events = cursor.fetchall()
+    conn.close()
+    wb_dict["tracking_events"] = [dict(e) for e in events]
+    return wb_dict
+
+def update_waybill_status(waybill_id: str, status: str, location: str, description: str) -> bool:
+    """Update shipment status and append tracking timeline event."""
+    now_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_connection()
+    with conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM registered_waybills WHERE id = ? OR tracking_code = ?", (waybill_id, waybill_id))
+        row = cursor.fetchone()
+        if not row:
+            conn.close()
+            return False
+        real_id = row[0]
+        
+        conn.execute("""
+            UPDATE registered_waybills 
+            SET status = ?, current_hub = ?
+            WHERE id = ?
+        """, (status, location, real_id))
+        
+        event_id = f"EVT-{uuid.uuid4().hex[:8]}"
+        conn.execute("""
+            INSERT INTO waybill_tracking_events (
+                id, waybill_id, status, location, description, timestamp
+            ) VALUES (?, ?, ?, ?, ?, ?)
+        """, (event_id, real_id, status, location, description, now_str))
+    conn.close()
+    return True
+

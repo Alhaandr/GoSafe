@@ -34,6 +34,16 @@ Most transport in Kano is informal: motor parks, shared minibuses (Danfo), tricy
   - **Lux Tier:** Premium comfort (God is Good Motors, GUO Transport, Young Shall Grow) featuring air-conditioned coaches, reserved seating, speed limiters, device charging, and digital baggage tracking.
 - **Pre-Trip Safety Checklist:** Passenger manifest verification, next-of-kin documentation, curfew advisories for northeastern corridors, and emergency contacts.
 
+### 📦 Mode C: Courier Dispatch & Interstate Waybill Logistics
+- **Intra-City Delivery (Cikin Gari):** Motorcycle dispatch and Adaidaita Sahu courier services for documents, parcels, e-commerce, and market items across Kano metropolis with instant fare estimation (base ₦600) and same-day delivery.
+- **Interstate Motor Park Waybills:** Send cargo, commercial bales, grains, and luggage from Kano motor parks (Unguwa Uku, Sabon Gari Luxury Terminal) to Abuja, Kaduna, Lagos, Jos, Katsina, etc. with union waybill receipts and declared value insurance.
+- **Live Waybill Tracking:** Real-time visual timeline tracking of packages from pickup and sorting hub to in-transit and delivery confirmation.
+
+### 📝 Mode D: Registration Center (Drivers, Passengers & Waybills)
+- **Driver Registration:** Official registration for Keke riders, Danfo bus drivers, Dispatch motorcycle couriers, town taxis, and interstate Sienna/Bus operators with digital Badge IDs (`DRV-KN-XXXX`).
+- **Passenger Registration:** Commuter profiles with emergency contact linking and custom commuter pass generation (`PSG-KN-XXXX`).
+- **Waybill Registration:** Formal consignor/consignee cargo booking, goods category valuation, carrier manifest assignment, and official Waybill tracking generation (`GSL-WB-XXXXXX`).
+
 ---
 
 ## 3. System Architecture
@@ -189,9 +199,18 @@ pytest
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
-| `/` | `GET` | Mobile-first WhatsApp-style conversational web application. |
+| `/` | `GET` | Responsive multi-tab transit, courier, and registration web application. |
 | `/admin` | `GET` | Field verification and community correction moderation portal. |
 | `/api/chat` | `POST` | Primary conversational transit endpoint (RAG + Guardrails). |
+| `/api/courier/estimate` | `POST` | Instant delivery fee calculation for city courier & interstate waybills. |
+| `/api/courier/track/{code}` | `GET` | Real-time visual tracking timeline for parcels and waybills. |
+| `/api/courier/waybills/{id}/status` | `POST` | Update waybill shipment status and append tracking events. |
+| `/api/register/driver` | `POST` | Register commercial driver (Keke, Danfo, Dispatch, Taxi) and issue digital badge ID. |
+| `/api/register/drivers` | `GET` | Retrieve and search registered drivers by plate, park, or phone. |
+| `/api/register/passenger` | `POST` | Register passenger profile with emergency contact linking. |
+| `/api/register/passengers` | `GET` | Retrieve and search registered commuters. |
+| `/api/register/waybill` | `POST` | Register cargo waybill consignment and generate tracking code. |
+| `/api/register/waybills` | `GET` | Retrieve and search waybill consignments. |
 | `/api/transcribe` | `POST` | Audio transcription endpoint using Whisper. |
 | `/api/routes` | `GET` | List or filter city and intercity routes. |
 | `/api/corrections` | `POST` | Submit a crowdsourced fare or route update into moderation queue. |

@@ -89,3 +89,83 @@ def test_emergency_contacts():
     assert any("FRSC" in org for org in orgs)
     assert any("KAROTA" in org for org in orgs)
 
+def test_driver_registration():
+    from backend.database import register_driver, get_drivers
+    drv_id = register_driver({
+        "full_name": "Hamisu Dan Keke",
+        "phone_number": "08039988112",
+        "vehicle_type": "Adaidaita Sahu (Keke)",
+        "plate_number": "KMC-777-ZZ",
+        "union_or_badge_no": "KAROTA/2026/888",
+        "primary_park_or_base": "Kasuwar Kwari",
+        "nin_number": "NIN-12345678901",
+        "emergency_contact": "08021112233"
+    })
+    assert drv_id.startswith("DRV-KN-")
+    drivers = get_drivers(query="Hamisu")
+    assert any(d["id"] == drv_id for d in drivers)
+    assert any(d["plate_number"] == "KMC-777-ZZ" for d in drivers)
+
+def test_passenger_registration():
+    from backend.database import register_passenger, get_passengers
+    psg_id = register_passenger({
+        "full_name": "Zainab Aliyu",
+        "phone_number": "08140001122",
+        "email": "zainab@example.com",
+        "residential_area": "Nasarawa GRA",
+        "frequent_route": "Nasarawa to State Secretariat",
+        "emergency_contact_name": "Malam Aliyu",
+        "emergency_contact_phone": "08033334455"
+    })
+    assert psg_id.startswith("PSG-KN-")
+    passengers = get_passengers(query="Zainab")
+    assert any(p["id"] == psg_id for p in passengers)
+    assert any(p["emergency_contact_phone"] == "08033334455" for p in passengers)
+
+def test_waybill_registration_and_tracking():
+    from backend.database import register_waybill, get_waybill_by_tracking, update_waybill_status, get_waybills
+    wb_data = register_waybill({
+        "service_type": "city_courier",
+        "sender_name": "Mallam Danladi",
+        "sender_phone": "08051112233",
+        "pickup_address": "Shop 12, Kantin Kwari",
+        "receiver_name": "Balarabe Shop",
+        "receiver_phone": "08072223344",
+        "delivery_address": "BUK Old Campus Gate",
+        "destination_city": "Kano",
+        "package_category": "Textiles & Clothes",
+        "weight_kg": 3.5,
+        "declared_value_ngn": 50000,
+        "is_fragile": False,
+        "speed_tier": "express",
+        "notes": "Urgent delivery before 2 PM"
+    })
+    assert wb_data["tracking_code"].startswith("GSL-WB-")
+    assert wb_data["delivery_fee_ngn"] > 600
+
+    # Track waybill
+    wb = get_waybill_by_tracking(wb_data["tracking_code"])
+    assert wb is not None
+    assert wb["sender_name"] == "Mallam Danladi"
+    assert len(wb["tracking_events"]) >= 1
+
+    # Update status
+    updated = update_waybill_status(wb["id"], "in_transit", "Bata Dispatch Hub", "Dispatched to rider")
+    assert updated is True
+    wb_updated = get_waybill_by_tracking(wb_data["tracking_code"])
+    assert wb_updated["status"] == "in_transit"
+    assert len(wb_updated["tracking_events"]) >= 2
+
+def test_courier_fee_estimation():
+    from backend.database import estimate_courier_fee
+    # City estimate
+    city_est = estimate_courier_fee(service_type="city_courier", weight_kg=1.0, destination_city="Kano")
+    assert city_est["base_fee_ngn"] == 600
+    assert city_est["total_fee_ngn"] >= 600
+
+    # Interstate estimate to Abuja
+    inter_est = estimate_courier_fee(service_type="interstate_waybill", weight_kg=10.0, destination_city="Abuja")
+    assert inter_est["base_fee_ngn"] == 3000
+    assert inter_est["total_fee_ngn"] > 3000
+
+

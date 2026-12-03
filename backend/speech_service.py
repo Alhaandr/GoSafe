@@ -9,22 +9,25 @@ from backend.prompts import detect_language
 class SpeechService:
     def __init__(self):
         self.model = None
-        self._whisper_available = False
-        self._init_whisper()
+        self._whisper_available = None
 
-    def _init_whisper(self):
-        """Attempt to load faster-whisper or openai-whisper if installed."""
+    def _ensure_whisper_loaded(self) -> bool:
+        """Attempt to lazily load faster-whisper or openai-whisper if installed and model cached."""
+        if self._whisper_available is not None:
+            return self._whisper_available
+
         try:
             from faster_whisper import WhisperModel
             self.model = WhisperModel(settings.WHISPER_MODEL_SIZE, device="cpu", compute_type="int8")
             self._whisper_available = True
-        except ImportError:
+        except Exception:
             try:
                 import whisper
                 self.model = whisper.load_model(settings.WHISPER_MODEL_SIZE)
                 self._whisper_available = True
-            except ImportError:
+            except Exception:
                 self._whisper_available = False
+        return self._whisper_available
 
     async def transcribe_audio(
         self,
@@ -37,7 +40,8 @@ class SpeechService:
         coverage on fast conversational northern Nigerian Hausa dialects and code-switching.
         The UI provides text editing so the user can verify or correct the voice transcription.
         """
-        if not self._whisper_available or self.model is None:
+        available = self._ensure_whisper_loaded()
+        if not available or self.model is None:
             # Fallback when running on minimal hardware without compiled Whisper binaries
             return {
                 "transcription": "",

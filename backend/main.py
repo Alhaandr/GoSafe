@@ -18,7 +18,16 @@ from backend.database import (
     get_emergency_contacts,
     get_database_stats,
     get_city_routes,
-    get_intercity_routes
+    get_intercity_routes,
+    register_driver,
+    get_drivers,
+    register_passenger,
+    get_passengers,
+    estimate_courier_fee,
+    register_waybill,
+    get_waybills,
+    get_waybill_by_tracking,
+    update_waybill_status
 )
 from backend.seed_data import seed_database
 from backend.rag_engine import retrieve_transport_context
@@ -79,6 +88,56 @@ class CorrectionSubmission(BaseModel):
 class CorrectionReview(BaseModel):
     status: str = Field(..., description="'approved' or 'rejected'")
     reviewer_notes: Optional[str] = ""
+
+class DriverRegistrationRequest(BaseModel):
+    full_name: str = Field(..., description="Full Name of the driver")
+    phone_number: str = Field(..., description="Phone number")
+    vehicle_type: str = Field(default="Adaidaita Sahu (Keke)", description="Vehicle type")
+    plate_number: str = Field(..., description="Vehicle registration plate")
+    union_or_badge_no: Optional[str] = Field(default="", description="KAROTA, NURTW or dispatch badge")
+    primary_park_or_base: str = Field(..., description="Primary base station or motor park")
+    nin_number: Optional[str] = Field(default="", description="National Identity Number")
+    emergency_contact: Optional[str] = Field(default="", description="Next of kin / Emergency phone")
+
+class PassengerRegistrationRequest(BaseModel):
+    full_name: str = Field(..., description="Full name of commuter")
+    phone_number: str = Field(..., description="Phone number")
+    email: Optional[str] = Field(default="", description="Email address")
+    residential_area: Optional[str] = Field(default="", description="LGA or residential neighborhood")
+    frequent_route: Optional[str] = Field(default="", description="Primary commute route")
+    emergency_contact_name: Optional[str] = Field(default="", description="Emergency contact name")
+    emergency_contact_phone: str = Field(..., description="Emergency contact phone number")
+
+class WaybillRegistrationRequest(BaseModel):
+    service_type: str = Field(default="city_courier", description="'city_courier' or 'interstate_waybill'")
+    sender_name: str = Field(..., description="Consignor / Sender name")
+    sender_phone: str = Field(..., description="Sender phone number")
+    pickup_address: str = Field(..., description="Pickup location or departure market/park")
+    receiver_name: str = Field(..., description="Consignee / Receiver name")
+    receiver_phone: str = Field(..., description="Receiver phone number")
+    delivery_address: str = Field(..., description="Delivery address or destination terminal")
+    destination_city: str = Field(default="Kano", description="Destination city (e.g., Kano, Abuja, Kaduna, Lagos)")
+    package_category: str = Field(default="General Parcel", description="Category of parcel")
+    weight_kg: float = Field(default=1.0, ge=0.1, description="Weight in kg")
+    declared_value_ngn: int = Field(default=0, ge=0, description="Declared package value in Naira")
+    is_fragile: bool = Field(default=False, description="Whether package contains fragile goods")
+    speed_tier: str = Field(default="standard", description="'standard' or 'express'")
+    assigned_operator_or_driver: Optional[str] = Field(default="Pending Assignment")
+    current_hub: Optional[str] = Field(default="")
+    notes: Optional[str] = Field(default="")
+
+class CourierEstimateRequest(BaseModel):
+    service_type: str = Field(default="city_courier", description="'city_courier' or 'interstate_waybill'")
+    weight_kg: float = Field(default=1.0, ge=0.1)
+    destination_city: str = Field(default="Kano")
+    speed: str = Field(default="standard")
+    is_fragile: bool = Field(default=False)
+    declared_value: int = Field(default=0, ge=0)
+
+class WaybillStatusUpdateRequest(BaseModel):
+    status: str = Field(..., description="New status ('registered', 'received_at_hub', 'in_transit', 'out_for_delivery', 'delivered')")
+    location: str = Field(..., description="Current checkpoint or hub location")
+    description: str = Field(..., description="Tracking event message")
 
 # API Endpoints
 @app.get("/api/health")
@@ -188,6 +247,92 @@ async def review_user_correction(correction_id: str, review: CorrectionReview):
 async def emergency_list():
     contacts = get_emergency_contacts()
     return {"count": len(contacts), "contacts": contacts}
+
+# --- Registration Endpoints (Driver, Passenger, Waybill) ---
+@app.post("/api/register/driver")
+def api_register_driver(payload: DriverRegistrationRequest):
+    driver_id = register_driver(payload.model_dump())
+    return {
+        "success": True,
+        "driver_id": driver_id,
+        "message": f"Driver {payload.full_name} registered successfully. Badge ID: {driver_id}"
+    }
+
+@app.get("/api/register/drivers")
+def api_get_drivers(
+    query: Optional[str] = Query(None, description="Search by name, plate, base or phone"),
+    status: Optional[str] = Query("all", description="Filter by status ('active', 'all')")
+):
+    drivers = get_drivers(query=query, status=status)
+    return {"count": len(drivers), "drivers": drivers}
+
+@app.post("/api/register/passenger")
+def api_register_passenger(payload: PassengerRegistrationRequest):
+    passenger_id = register_passenger(payload.model_dump())
+    return {
+        "success": True,
+        "passenger_id": passenger_id,
+        "message": f"Passenger {payload.full_name} registered successfully. Commuter ID: {passenger_id}"
+    }
+
+@app.get("/api/register/passengers")
+def api_get_passengers(
+    query: Optional[str] = Query(None, description="Search by name, phone or route")
+):
+    passengers = get_passengers(query=query)
+    return {"count": len(passengers), "passengers": passengers}
+
+@app.post("/api/register/waybill")
+def api_register_waybill(payload: WaybillRegistrationRequest):
+    result = register_waybill(payload.model_dump())
+    return {
+        "success": True,
+        "waybill": result,
+        "message": f"Waybill consignment registered successfully! Tracking Code: {result['tracking_code']}"
+    }
+
+@app.get("/api/register/waybills")
+def api_get_waybills(
+    query: Optional[str] = Query(None, description="Search tracking code, sender, receiver, destination"),
+    status: Optional[str] = Query("all")
+):
+    waybills = get_waybills(query=query, status=status)
+    return {"count": len(waybills), "waybills": waybills}
+
+# --- Courier Dispatch & Estimation Endpoints ---
+@app.post("/api/courier/estimate")
+def api_estimate_courier(payload: CourierEstimateRequest):
+    estimate = estimate_courier_fee(
+        service_type=payload.service_type,
+        weight_kg=payload.weight_kg,
+        destination_city=payload.destination_city,
+        speed=payload.speed,
+        is_fragile=payload.is_fragile,
+        declared_value=payload.declared_value
+    )
+    return estimate
+
+@app.get("/api/courier/track/{code}")
+def api_track_waybill(code: str):
+    wb = get_waybill_by_tracking(code)
+    if not wb:
+        raise HTTPException(status_code=404, detail="Waybill / Tracking code not found.")
+    return wb
+
+@app.post("/api/courier/waybills/{waybill_id}/status")
+def api_update_waybill_status(waybill_id: str, payload: WaybillStatusUpdateRequest):
+    valid_statuses = ["registered", "received_at_hub", "in_transit", "at_destination_hub", "out_for_delivery", "delivered", "cancelled"]
+    if payload.status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {valid_statuses}")
+    success = update_waybill_status(
+        waybill_id=waybill_id,
+        status=payload.status,
+        location=payload.location,
+        description=payload.description
+    )
+    if not success:
+        raise HTTPException(status_code=404, detail="Waybill not found.")
+    return {"success": True, "waybill_id": waybill_id, "new_status": payload.status}
 
 # Mount static frontend
 frontend_dir = Path(__file__).resolve().parent.parent / "frontend"

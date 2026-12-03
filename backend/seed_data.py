@@ -911,6 +911,86 @@ def seed_database() -> Dict[str, int]:
             ))
             counts["emergency_contacts"] += 1
 
+        # 7. Sample Registered Drivers
+        SAMPLE_DRIVERS = [
+            ("DRV-KN-0101", "Malam Aminu Bello", "08031234567", "Adaidaita Sahu (Keke)", "KMC-492-AA", "KAROTA/2026/9102", "Bata Junction Station", "NIN-89320194821", "08029988776", "active", "2026-11-01 08:30:00"),
+            ("DRV-KN-0102", "Kabir Usman", "08149876543", "Motorcycle Dispatch", "TRN-102-XB", "KANO-DSP-441", "Kantin Kwari Delivery Hub", "NIN-44582910394", "08034455667", "active", "2026-11-02 09:15:00"),
+            ("DRV-KN-0103", "Sani Aliyu", "07065544332", "Danfo Minibus", "FGG-821-KN", "NURTW/FGG/552", "Kofar Ruwa to Dawanau Link", "NIN-29485019283", "08051239874", "active", "2026-11-03 11:00:00"),
+            ("DRV-KN-0104", "Ibrahim Tanko", "08092233445", "Interstate Sienna", "DAL-338-AB", "NURTW/ZARIA-RD/104", "Unguwa Uku Motor Park", "NIN-99482019485", "08023344556", "active", "2026-11-04 14:20:00")
+        ]
+        counts["registered_drivers"] = 0
+        for d in SAMPLE_DRIVERS:
+            conn.execute("""
+                INSERT OR REPLACE INTO registered_drivers (
+                    id, full_name, phone_number, vehicle_type, plate_number,
+                    union_or_badge_no, primary_park_or_base, nin_number,
+                    emergency_contact, status, registered_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, d)
+            counts["registered_drivers"] += 1
+
+        # 8. Sample Registered Passengers
+        SAMPLE_PASSENGERS = [
+            ("PSG-KN-0201", "Aisha Mohammed", "08123344556", "aisha.m@buk.edu.ng", "Gwale (BUK Staff Quarters)", "BUK New Campus to Sabon Gari Bata", "Dr. Aminu Mohammed", "08037788990", "2026-11-02 10:00:00"),
+            ("PSG-KN-0202", "Usman Garba", "08034455667", "usman.garba@kwari.ng", "Fagge Central", "Kantin Kwari to Dawanau Grain Hub", "Hajiya Fatima Garba", "08021122334", "2026-11-03 12:30:00"),
+            ("PSG-KN-0203", "Chinedu Okafor", "08056677889", "chinedu.o@kano.biz", "Sabon Gari (France Road)", "Sabon Gari to MAKIA Airport & Abuja", "Mrs. Mary Okafor", "08098877665", "2026-11-04 16:45:00")
+        ]
+        counts["registered_passengers"] = 0
+        for p in SAMPLE_PASSENGERS:
+            conn.execute("""
+                INSERT OR REPLACE INTO registered_passengers (
+                    id, full_name, phone_number, email, residential_area,
+                    frequent_route, emergency_contact_name, emergency_contact_phone,
+                    registered_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, p)
+            counts["registered_passengers"] += 1
+
+        # 9. Sample Registered Waybills
+        SAMPLE_WAYBILLS = [
+            ("WB-KN-0301", "GSL-WB-5011", "interstate_waybill", "Alhaji Musa Textiles", "08035544332", "Shop 42, Ibrahim Taiwo Rd, Kantin Kwari", "Chief Emeka Obi", "08027788991", "Plaza 5, Wuse 2, Abuja", "Abuja", "Fabrics & Textiles", 14.5, 350000, 0, "express", 5500, "Interstate Sienna Express (Ibrahim Tanko)", "Abuja Distribution Terminal", "delivered", "High-grade traditional brocade bundles for wedding.", "2026-11-04 07:30:00"),
+            ("WB-KN-0302", "GSL-WB-5012", "city_courier", "Hauwa S. BUK", "08145566778", "BUK New Campus Library Complex", "Mal. Salisu Bello", "08089900112", "Ministry of Education, Audu Bako Secretariat", "Kano", "Documents & Electronics", 2.0, 75000, 1, "express", 1250, "Dispatch Rider Kabir (TRN-102-XB)", "Kano Central Dispatch Hub", "in_transit", "Handle with care - contains fragile external storage.", "2026-11-05 10:15:00"),
+            ("WB-KN-0303", "GSL-WB-5013", "interstate_waybill", "Dawanau Agro Exporters", "08061122334", "Warehouse 8, Dawanau Grains Market", "Oluwaseun Adeleke", "08039988776", "Idumota Agro Mart, Lagos Island", "Lagos", "Foodstuff & Grains", 25.0, 180000, 0, "standard", 9500, "Luxury Bus Cargo Terminal (New Road)", "Sabon Gari Luxury Bus Terminal", "received_at_hub", "Union baggage seal #49201 applied.", "2026-11-05 13:00:00")
+        ]
+        counts["registered_waybills"] = 0
+        for w in SAMPLE_WAYBILLS:
+            conn.execute("""
+                INSERT OR REPLACE INTO registered_waybills (
+                    id, tracking_code, service_type, sender_name, sender_phone,
+                    pickup_address, receiver_name, receiver_phone, delivery_address,
+                    destination_city, package_category, weight_kg, declared_value_ngn,
+                    is_fragile, speed_tier, delivery_fee_ngn, assigned_operator_or_driver,
+                    current_hub, status, notes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, w)
+            counts["registered_waybills"] += 1
+            
+            # Seed tracking events for sample waybills
+            conn.execute("""
+                INSERT OR REPLACE INTO waybill_tracking_events (
+                    id, waybill_id, status, location, description, timestamp
+                ) VALUES (?, ?, ?, ?, ?, ?)
+            """, (f"EVT-{w[0]}-1", w[0], "registered", w[17], "Consignment registered and logged in GoSafe&Lux system.", w[20]))
+            
+            if w[18] in ["received_at_hub", "in_transit", "delivered"]:
+                conn.execute("""
+                    INSERT OR REPLACE INTO waybill_tracking_events (
+                        id, waybill_id, status, location, description, timestamp
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                """, (f"EVT-{w[0]}-2", w[0], "received_at_hub", w[17], "Package arrived and sorted at dispatch terminal.", w[20]))
+            if w[18] in ["in_transit", "delivered"]:
+                conn.execute("""
+                    INSERT OR REPLACE INTO waybill_tracking_events (
+                        id, waybill_id, status, location, description, timestamp
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                """, (f"EVT-{w[0]}-3", w[0], "in_transit", w[17], f"En route to destination with carrier: {w[16]}.", w[20]))
+            if w[18] == "delivered":
+                conn.execute("""
+                    INSERT OR REPLACE INTO waybill_tracking_events (
+                        id, waybill_id, status, location, description, timestamp
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                """, (f"EVT-{w[0]}-4", w[0], "delivered", w[8], "Delivered and signed by consignee.", w[20]))
+
     conn.close()
     return counts
 

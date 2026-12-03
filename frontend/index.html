@@ -3,89 +3,734 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>GoSafe&Lux — Kano AI Travel Assistant</title>
+  <title>GoSafe&Lux — Kano Transit, Courier & Logistics</title>
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#075e54">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%3E<text y=%2226%22 font-size=%2224%22>🚖</text></svg>">
 </head>
 <body>
-  <div class="app-container">
-    <!-- Top WhatsApp-Style Header -->
-    <header class="app-header">
-      <div class="header-main">
-        <div class="avatar-badge">
+  <div class="app-layout">
+    <!-- Top Header Bar -->
+    <header class="navbar">
+      <div class="nav-brand">
+        <div class="brand-avatar">
           <span>GL</span>
         </div>
-        <div class="header-info">
-          <h2>GoSafe&Lux</h2>
-          <span class="status-indicator">
-            <span class="dot"></span> Kano Transit AI (Hausa / English)
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <h1>GoSafe&Lux</h1>
+            <span class="version-tag">Kano 🇳🇬</span>
+          </div>
+          <span class="brand-subtitle">
+            <span class="live-pulse"></span> Transit, Courier Dispatch & Waybill Hub
           </span>
-        </div>
-        <div class="header-actions">
-          <a href="/admin" class="icon-btn" title="Moderator Portal" style="text-decoration:none;">📋 Verify</a>
-          <button id="emergencyBtn" class="icon-btn danger" title="Kano Emergency Numbers">🚨 Help</button>
-          <button id="correctionModalBtn" class="icon-btn" title="Report a Fare Correction">📝 Report</button>
         </div>
       </div>
 
-      <!-- Mode & Tier Control Strip -->
-      <div class="control-strip">
-        <div class="mode-selector">
-          <button id="modeCityBtn" class="pill-btn active">🏙️ City (Cikin Gari)</button>
-          <button id="modeTravelBtn" class="pill-btn">🛣️ Travel (Matafiya)</button>
-        </div>
-
-        <div id="tierSelector" class="tier-selector hidden">
-          <span class="tier-label">Tier:</span>
-          <button id="tierAllBtn" class="tier-btn active">All</button>
-          <button id="tierSafeBtn" class="tier-btn">🛡️ Safe (Budget)</button>
-          <button id="tierLuxBtn" class="tier-btn">✨ Lux (AC/VIP)</button>
-        </div>
+      <div class="nav-quick-actions">
+        <a href="/admin" class="btn-nav" title="Moderator Portal">📋 Admin</a>
+        <button id="emergencyBtn" class="btn-nav btn-danger-nav" title="Kano Emergency Numbers">🚨 Help</button>
+        <button id="correctionModalBtn" class="btn-nav" title="Report Fare Update">📝 Fare Report</button>
       </div>
     </header>
 
-    <!-- Chat Messages Container -->
-    <main class="chat-area" id="chatArea">
-      <div class="chat-intro-card">
-        <div class="intro-icon">🇳🇬</div>
-        <h3>Barka da zuwa GoSafe&Lux!</h3>
-        <p>Your grounded transit guide for Kano State. Real routes, fair fare ranges, and safety alerts.</p>
-        <div class="quick-chips" id="quickChips">
-          <button class="chip" data-query="How much is Keke from Sabon Gari to BUK New Campus?">Bata to BUK New Campus</button>
-          <button class="chip" data-query="Nawa ne kudin mota daga Tashar Unguwa Uku zuwa Abuja?">Unguwa Uku to Abuja (Hausa)</button>
-          <button class="chip" data-query="Compare Safe and Lux options to Lagos">Safe vs Lux to Lagos</button>
-          <button class="chip" data-query="Airport to Nasarawa GRA taxi fare and safety tips">Airport to Nasarawa GRA</button>
-          <button class="chip" data-query="How do I get to Kantin Kwari market from Naibawa?">Naibawa to Kwari Market</button>
+    <!-- Main Navigation Tabs -->
+    <nav class="main-tabs" role="tablist">
+      <button class="tab-link active" data-tab="tab-transit">
+        <span class="tab-icon">🚖</span>
+        <span class="tab-text">Transit & AI Guide</span>
+      </button>
+      <button class="tab-link" data-tab="tab-courier">
+        <span class="tab-icon">📦</span>
+        <span class="tab-text">Courier & Delivery</span>
+      </button>
+      <button class="tab-link" data-tab="tab-register">
+        <span class="tab-icon">📝</span>
+        <span class="tab-text">Registration Center</span>
+      </button>
+      <button class="tab-link" data-tab="tab-safety">
+        <span class="tab-icon">🛡️</span>
+        <span class="tab-text">Safety & Contacts</span>
+      </button>
+    </nav>
+
+    <!-- Content Sections Container -->
+    <main class="views-wrapper">
+      
+      <!-- ================= TAB 1: TRANSIT & AI GUIDE ================= -->
+      <section id="tab-transit" class="view-panel active">
+        <!-- Quick Mode Controls -->
+        <div class="transit-control-card">
+          <div class="mode-toggles">
+            <button id="modeCityBtn" class="toggle-pill active">
+              <span>🏙️</span> Kano City (Cikin Gari)
+            </button>
+            <button id="modeTravelBtn" class="toggle-pill">
+              <span>🛣️</span> Interstate Travel (Matafiya)
+            </button>
+          </div>
+
+          <div id="tierSelector" class="tier-strip hidden">
+            <span class="strip-label">Service Tier:</span>
+            <button id="tierAllBtn" class="tier-chip active">All Tiers</button>
+            <button id="tierSafeBtn" class="tier-chip">🛡️ Safe (Budget / Union)</button>
+            <button id="tierLuxBtn" class="tier-chip">✨ Lux (Executive AC Coach)</button>
+          </div>
         </div>
-      </div>
+
+        <!-- Interactive Quick Route Estimator -->
+        <div class="route-finder-card">
+          <div class="card-header-compact">
+            <h3>⚡ Quick Route & Fare Checker</h3>
+            <span class="helper-text">Kano Metropolis & Motor Parks</span>
+          </div>
+          <div class="route-finder-grid">
+            <div class="field-item">
+              <label for="routeOriginInput">From (Origin):</label>
+              <input type="text" id="routeOriginInput" list="kanoHubsList" placeholder="e.g. Sabon Gari / Bata, Kwari, Naibawa..." />
+            </div>
+            <div class="field-item">
+              <label for="routeDestInput">To (Destination):</label>
+              <input type="text" id="routeDestInput" list="kanoDestList" placeholder="e.g. BUK New Campus, Abuja, Zoo Road..." />
+            </div>
+            <button id="routeSearchBtn" class="btn-primary-action">Check Verified Fare</button>
+          </div>
+
+          <!-- Datalists for Autocomplete -->
+          <datalist id="kanoHubsList">
+            <option value="Sabon Gari Market / Bata"></option>
+            <option value="Kantin Kwari Textile Market"></option>
+            <option value="Kurmi Market (Old City)"></option>
+            <option value="Bayero University Kano (New Campus)"></option>
+            <option value="Bayero University Kano (Old Campus)"></option>
+            <option value="Mallam Aminu Kano Airport (MAKIA)"></option>
+            <option value="Aminu Kano Teaching Hospital (AKTH)"></option>
+            <option value="Unguwa Uku Motor Park"></option>
+            <option value="Naibawa Motor Park"></option>
+            <option value="Dawanau Grains Market"></option>
+            <option value="Nasarawa GRA"></option>
+            <option value="Gidan Zoo (Zoo Road)"></option>
+            <option value="Kofar Ruwa Market"></option>
+          </datalist>
+          <datalist id="kanoDestList">
+            <option value="Bayero University Kano (New Campus)"></option>
+            <option value="Abuja"></option>
+            <option value="Kaduna"></option>
+            <option value="Lagos"></option>
+            <option value="Jos"></option>
+            <option value="Katsina"></option>
+            <option value="Sokoto"></option>
+            <option value="Sabon Gari Market / Bata"></option>
+            <option value="Kantin Kwari Textile Market"></option>
+            <option value="Mallam Aminu Kano Airport (MAKIA)"></option>
+            <option value="Gidan Zoo (Zoo Road)"></option>
+            <option value="Audu Bako Secretariat"></option>
+          </datalist>
+
+          <div id="routeResultCard" class="route-instant-result hidden">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Conversational Chat Stream -->
+        <div class="chat-section">
+          <div class="chat-area" id="chatArea">
+            <div class="chat-intro-card">
+              <div class="intro-badge-icon">🇳🇬</div>
+              <h3>Barka da zuwa GoSafe&Lux!</h3>
+              <p>Your grounded Kano transit & travel AI assistant. Speaks Hausa, English, and Pidgin with verified local fare ranges.</p>
+              
+              <div class="quick-chips" id="quickChips">
+                <button class="chip" data-query="How much is Keke from Sabon Gari Bata to BUK New Campus?">Bata to BUK New Campus</button>
+                <button class="chip" data-query="Nawa ne kudin mota daga Tashar Unguwa Uku zuwa Abuja?">Unguwa Uku to Abuja (Hausa)</button>
+                <button class="chip" data-query="Compare Safe and Lux options to Lagos">Safe vs Lux to Lagos</button>
+                <button class="chip" data-query="How much to send a waybill parcel to Abuja from Kano?">Waybill to Abuja</button>
+                <button class="chip" data-query="Airport to Nasarawa GRA taxi fare and safety tips">Airport to Nasarawa GRA</button>
+                <button class="chip" data-query="Ina son tura kaya daga Kasuwar Kwari zuwa BUK">Kwari Delivery to BUK</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Input Bar -->
+          <div class="chat-input-bar">
+            <div class="input-controls">
+              <button id="voiceBtn" class="icon-control mic-btn" title="Speak in Hausa or English">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                  <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                </svg>
+              </button>
+
+              <textarea id="messageInput" rows="1" placeholder="Ask route, fare range, courier, or safety in Hausa or English..."></textarea>
+
+              <button id="sendBtn" class="icon-control send-btn" title="Send Query">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                </svg>
+              </button>
+            </div>
+
+            <div id="recordingStatus" class="recording-bar hidden">
+              <span class="pulsing-record-dot"></span>
+              <span id="recordingText">Listening (Hausa / English)...</span>
+              <button id="cancelRecordBtn" class="text-link">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: COURIER & DELIVERY ================= -->
+      <section id="tab-courier" class="view-panel">
+        <div class="courier-dashboard">
+          
+          <!-- Courier Header Info -->
+          <div class="banner-card courier-banner">
+            <div class="banner-text">
+              <h2>📦 Kano Courier Dispatch & Waybill Logistics</h2>
+              <p>Send parcels across Kano metropolis via registered motorcycle dispatch / Keke riders, or dispatch interstate cargo waybills via verified motor parks.</p>
+            </div>
+            <div class="banner-badges">
+              <span class="tag-accent">🛵 Intra-City Dispatch</span>
+              <span class="tag-accent">🚛 Interstate Waybills</span>
+              <span class="tag-accent">🔒 Union Receipted</span>
+            </div>
+          </div>
+
+          <div class="courier-grid">
+            <!-- Left: Delivery Fee Calculator & Booking -->
+            <div class="feature-card">
+              <div class="card-title">
+                <h3>⚡ Courier Rate Estimator & Dispatch Booking</h3>
+                <span class="subtitle-text">Calculate instant delivery fees & dispatch</span>
+              </div>
+
+              <form id="courierBookingForm">
+                <!-- Service Type Selector -->
+                <div class="service-pill-selector">
+                  <label class="radio-pill active" id="serviceCityPill">
+                    <input type="radio" name="service_type" value="city_courier" checked>
+                    <span>🛵 Kano City Dispatch (Cikin Gari)</span>
+                  </label>
+                  <label class="radio-pill" id="serviceInterstatePill">
+                    <input type="radio" name="service_type" value="interstate_waybill">
+                    <span>🚛 Interstate Waybill (Terminals)</span>
+                  </label>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Sender Full Name:</label>
+                    <input type="text" id="crSenderName" required placeholder="e.g. Alhaji Musa" />
+                  </div>
+                  <div class="input-block">
+                    <label>Sender Phone:</label>
+                    <input type="tel" id="crSenderPhone" required placeholder="0803XXXXXXX" />
+                  </div>
+                </div>
+
+                <div class="input-block">
+                  <label>Pickup Location in Kano:</label>
+                  <input type="text" id="crPickupAddress" required placeholder="e.g. Shop 24, Kantin Kwari Market or France Road, Sabon Gari" />
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Receiver Full Name:</label>
+                    <input type="text" id="crReceiverName" required placeholder="e.g. Maryam Sani" />
+                  </div>
+                  <div class="input-block">
+                    <label>Receiver Phone:</label>
+                    <input type="tel" id="crReceiverPhone" required placeholder="0802XXXXXXX" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Destination City:</label>
+                    <select id="crDestinationCity">
+                      <option value="Kano" selected>Kano Metropolis (Local)</option>
+                      <option value="Abuja">Abuja (FCT)</option>
+                      <option value="Kaduna">Kaduna</option>
+                      <option value="Lagos">Lagos</option>
+                      <option value="Jos">Jos (Plateau)</option>
+                      <option value="Katsina">Katsina</option>
+                      <option value="Sokoto">Sokoto</option>
+                      <option value="Zaria">Zaria</option>
+                      <option value="Maiduguri">Maiduguri</option>
+                      <option value="Bauchi">Bauchi</option>
+                    </select>
+                  </div>
+                  <div class="input-block">
+                    <label>Delivery Address / Drop-off:</label>
+                    <input type="text" id="crDeliveryAddress" required placeholder="e.g. BUK New Campus Library or Wuse 2 Park" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Package Category:</label>
+                    <select id="crPackageCategory">
+                      <option value="Documents & Electronics">Documents & Electronics</option>
+                      <option value="Fabrics & Textiles (Kwari)">Fabrics & Textiles (Kwari)</option>
+                      <option value="Grains & Agro Produce (Dawanau)">Grains & Agro Produce (Dawanau)</option>
+                      <option value="Fashion & Apparel">Fashion & Apparel</option>
+                      <option value="Spare Parts & Tools (Kofar Ruwa)">Spare Parts & Tools (Kofar Ruwa)</option>
+                      <option value="General Parcel">General Parcel</option>
+                    </select>
+                  </div>
+                  <div class="input-block">
+                    <label>Estimated Weight (kg):</label>
+                    <input type="number" id="crWeightKg" min="0.5" max="500" step="0.5" value="2.0" required />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Declared Package Value (₦):</label>
+                    <input type="number" id="crDeclaredValue" min="0" step="1000" value="25000" placeholder="e.g. 25000" />
+                  </div>
+                  <div class="input-block">
+                    <label>Delivery Speed:</label>
+                    <select id="crSpeedTier">
+                      <option value="standard">Standard Dispatch (Regular)</option>
+                      <option value="express">⚡ Express / Same-Day Priority</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="checkbox-block">
+                  <label>
+                    <input type="checkbox" id="crIsFragile">
+                    <span>⚠️ Package contains fragile or delicate items (Special handling)</span>
+                  </label>
+                </div>
+
+                <!-- Live Fee Estimation Display -->
+                <div class="fee-estimate-box" id="feeEstimateBox">
+                  <div class="fee-estimate-header">
+                    <span>Estimated Delivery Fee:</span>
+                    <strong class="total-fee-val" id="estimateTotalFee">₦600</strong>
+                  </div>
+                  <div class="fee-breakdown" id="feeBreakdown">
+                    <span>Base: ₦600</span> • 
+                    <span id="breakdownWeight">Weight: +₦0</span> • 
+                    <span id="breakdownSpeed">Speed: +₦0</span> • 
+                    <span id="breakdownEta">ETA: 2-4 hours</span>
+                  </div>
+                  <div class="fee-carrier" id="estimateCarrier">
+                    Carrier: Motorcycle Dispatch Rider or Adaidaita Sahu (Keke)
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-primary-action btn-full">
+                  📦 Book Courier & Generate Waybill Receipt
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: Live Waybill Tracking -->
+            <div class="feature-card">
+              <div class="card-title">
+                <h3>🔍 Track Waybill / Package Consignment</h3>
+                <span class="subtitle-text">Real-time status of items in transit across Kano & interstate</span>
+              </div>
+
+              <div class="tracking-search-bar">
+                <input type="text" id="trackInput" placeholder="Enter Waybill Tracking Code (e.g. GSL-WB-5011)" />
+                <button id="trackBtn" class="btn-primary-action">Track</button>
+              </div>
+
+              <!-- Demo Tracking Quick Chips -->
+              <div class="demo-track-chips">
+                <span class="chip-label">Try sample codes:</span>
+                <button class="track-code-chip" data-code="GSL-WB-5011">GSL-WB-5011 (Abuja - Delivered)</button>
+                <button class="track-code-chip" data-code="GSL-WB-5012">GSL-WB-5012 (BUK - In Transit)</button>
+                <button class="track-code-chip" data-code="GSL-WB-5013">GSL-WB-5013 (Lagos - At Hub)</button>
+              </div>
+
+              <div id="trackingResultArea" class="tracking-result-box">
+                <div class="empty-state">
+                  <div class="empty-icon">📍</div>
+                  <p>Enter a tracking number above or click a sample code to view live dispatch timeline, carrier details, and arrival status.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: REGISTRATION PLACE (DRIVER, PASSENGER, WAYBILL) ================= -->
+      <section id="tab-register" class="view-panel">
+        <div class="registration-dashboard">
+          
+          <div class="banner-card register-banner">
+            <div class="banner-text">
+              <h2>📝 GoSafe&Lux Registration Center</h2>
+              <p>Official registration portal for Kano commercial drivers (Adaidaita Sahu, Danfo, Taxis, Dispatch bikes), frequent passengers, and cargo waybill consignments.</p>
+            </div>
+            <div class="banner-badges">
+              <span class="tag-accent">🚗 Drivers</span>
+              <span class="tag-accent">👤 Passengers</span>
+              <span class="tag-accent">📜 Waybills</span>
+              <span class="tag-accent">🛡️ Verified IDs</span>
+            </div>
+          </div>
+
+          <!-- Registration Sub-Tabs -->
+          <div class="subtabs-bar">
+            <button class="subtab-btn active" data-subtab="sub-driver">
+              🚗 Driver Registration
+            </button>
+            <button class="subtab-btn" data-subtab="sub-passenger">
+              👤 Passenger Registration
+            </button>
+            <button class="subtab-btn" data-subtab="sub-waybill">
+              📦 Waybill Consignment
+            </button>
+            <button class="subtab-btn" data-subtab="sub-directory">
+              📂 Registered Directory
+            </button>
+          </div>
+
+          <!-- Subtab 1: Driver Registration -->
+          <div id="sub-driver" class="subtab-content active">
+            <div class="form-card">
+              <div class="card-title">
+                <h3>🚗 Register Commercial or Courier Driver</h3>
+                <p class="subtitle-text">For Adaidaita Sahu (Keke), Danfo, Dispatch Motorcycle, Town Taxi, and Interstate drivers in Kano.</p>
+              </div>
+
+              <form id="driverRegForm">
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Driver Full Name *</label>
+                    <input type="text" id="drvFullName" required placeholder="e.g. Malam Danladi Bello" />
+                  </div>
+                  <div class="input-block">
+                    <label>Phone Number *</label>
+                    <input type="tel" id="drvPhone" required placeholder="0803XXXXXXX" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Vehicle Type *</label>
+                    <select id="drvVehicleType">
+                      <option value="Adaidaita Sahu (Keke)">Adaidaita Sahu (Keke Tricycle)</option>
+                      <option value="Motorcycle Dispatch">Motorcycle Courier Dispatch</option>
+                      <option value="Danfo Minibus">Danfo Minibus (Shared Bus)</option>
+                      <option value="Town Taxi">Town Taxi (Commercial)</option>
+                      <option value="Interstate Sienna">Interstate Sienna (7-Seater)</option>
+                      <option value="Luxury Bus Coach">Luxury Bus Coach (Interstate)</option>
+                    </select>
+                  </div>
+                  <div class="input-block">
+                    <label>Vehicle Plate Number *</label>
+                    <input type="text" id="drvPlate" required placeholder="e.g. KMC-842-AA" style="text-transform:uppercase;" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>KAROTA / Union Badge Number:</label>
+                    <input type="text" id="drvBadge" placeholder="e.g. KAROTA/KN/2026/4102 or NURTW-FGG-12" />
+                  </div>
+                  <div class="input-block">
+                    <label>Primary Station / Base Park *</label>
+                    <input type="text" id="drvBasePark" required placeholder="e.g. Bata Junction, Kwari Market, Unguwa Uku, BUK Park" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>National ID Number (NIN):</label>
+                    <input type="text" id="drvNin" placeholder="11-digit NIN (Optional)" />
+                  </div>
+                  <div class="input-block">
+                    <label>Next of Kin / Emergency Phone:</label>
+                    <input type="tel" id="drvEmergency" placeholder="080XXXXXXXX" />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-primary-action btn-full">
+                  ✅ Register Driver & Issue Digital Badge ID
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Passenger Registration -->
+          <div id="sub-passenger" class="subtab-content">
+            <div class="form-card">
+              <div class="card-title">
+                <h3>👤 Register Commuter / Passenger</h3>
+                <p class="subtitle-text">Create a passenger safety profile for fast booking, emergency contacts, and verified traveler discounts.</p>
+              </div>
+
+              <form id="passengerRegForm">
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Full Name *</label>
+                    <input type="text" id="psgFullName" required placeholder="e.g. Fatima Umar" />
+                  </div>
+                  <div class="input-block">
+                    <label>Phone Number *</label>
+                    <input type="tel" id="psgPhone" required placeholder="0814XXXXXXX" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Email Address:</label>
+                    <input type="email" id="psgEmail" placeholder="e.g. fatima@example.com" />
+                  </div>
+                  <div class="input-block">
+                    <label>Residential LGA / Area:</label>
+                    <input type="text" id="psgArea" placeholder="e.g. Nassarawa GRA, Tarauni, Fagge, Gwale" />
+                  </div>
+                </div>
+
+                <div class="input-block">
+                  <label>Frequent Commute Route:</label>
+                  <input type="text" id="psgRoute" placeholder="e.g. Bata Sabon Gari to BUK New Campus or Zoo Road to Kwari" />
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Emergency Contact Name:</label>
+                    <input type="text" id="psgEmergName" placeholder="e.g. Mal. Umar (Brother/Parent)" />
+                  </div>
+                  <div class="input-block">
+                    <label>Emergency Contact Phone *</label>
+                    <input type="tel" id="psgEmergPhone" required placeholder="080XXXXXXXX" />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-primary-action btn-full">
+                  ✅ Register Passenger & Generate Commuter Pass
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Subtab 3: Waybill Consignment Registration -->
+          <div id="sub-waybill" class="subtab-content">
+            <div class="form-card">
+              <div class="card-title">
+                <h3>📦 Register Official Waybill Consignment</h3>
+                <p class="subtitle-text">Log commercial freight, parcels, and bags for motor park terminals or city courier dispatch.</p>
+              </div>
+
+              <form id="waybillRegForm">
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Consignment Type *</label>
+                    <select id="wbServiceType">
+                      <option value="city_courier">Intra-City Courier (Kano Metropolis)</option>
+                      <option value="interstate_waybill" selected>Interstate Waybill (Motor Park Terminals)</option>
+                    </select>
+                  </div>
+                  <div class="input-block">
+                    <label>Package Category *</label>
+                    <select id="wbCategory">
+                      <option value="Fabrics & Textiles">Fabrics & Textiles (Kwari Market)</option>
+                      <option value="Grains & Agro Produce">Grains & Foodstuff (Dawanau)</option>
+                      <option value="Documents & Papers">Documents & Certificates</option>
+                      <option value="Electronics & Phones">Electronics & Computers</option>
+                      <option value="Spare Parts & Hardware">Spare Parts & Hardware</option>
+                      <option value="General Commercial Goods">General Commercial Goods</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Sender / Consignor Name *</label>
+                    <input type="text" id="wbSenderName" required placeholder="Sender's business or personal name" />
+                  </div>
+                  <div class="input-block">
+                    <label>Sender Phone *</label>
+                    <input type="tel" id="wbSenderPhone" required placeholder="0803XXXXXXX" />
+                  </div>
+                </div>
+
+                <div class="input-block">
+                  <label>Departure Location / Terminal *</label>
+                  <input type="text" id="wbPickupAddress" required placeholder="e.g. Unguwa Uku Motor Park, Zaria Road or Sabon Gari Terminal" />
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Receiver / Consignee Name *</label>
+                    <input type="text" id="wbReceiverName" required placeholder="Receiver's name" />
+                  </div>
+                  <div class="input-block">
+                    <label>Receiver Phone *</label>
+                    <input type="tel" id="wbReceiverPhone" required placeholder="0802XXXXXXX" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Destination City *</label>
+                    <input type="text" id="wbDestCity" required placeholder="e.g. Abuja, Kaduna, Lagos, Jos" />
+                  </div>
+                  <div class="input-block">
+                    <label>Destination Address / Terminal *</label>
+                    <input type="text" id="wbDeliveryAddress" required placeholder="e.g. Wuse 2 Motor Park, Abuja" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Weight (kg) *</label>
+                    <input type="number" id="wbWeight" min="0.5" step="0.5" value="5.0" required />
+                  </div>
+                  <div class="input-block">
+                    <label>Declared Goods Value (₦):</label>
+                    <input type="number" id="wbValue" min="0" step="1000" value="50000" />
+                  </div>
+                </div>
+
+                <div class="form-row-grid">
+                  <div class="input-block">
+                    <label>Assigned Carrier / Union:</label>
+                    <input type="text" id="wbCarrier" placeholder="e.g. NURTW Zaria Rd Sienna or GIGM Cargo" />
+                  </div>
+                  <div class="input-block">
+                    <label>Speed Tier:</label>
+                    <select id="wbSpeed">
+                      <option value="standard">Standard Terminal Dispatch</option>
+                      <option value="express">⚡ Express Next-Day Delivery</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="input-block">
+                  <label>Special Instructions / Manifest Notes:</label>
+                  <textarea id="wbNotes" rows="2" placeholder="e.g. Keep dry, verify receiver national ID before release..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary-action btn-full">
+                  📋 Log Waybill & Print Consignment Receipt
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Subtab 4: Directory & Records -->
+          <div id="sub-directory" class="subtab-content">
+            <div class="directory-card">
+              <div class="directory-filter-row">
+                <div class="filter-pills">
+                  <button class="dir-filter-btn active" data-filter="all">All Records</button>
+                  <button class="dir-filter-btn" data-filter="drivers">🚗 Drivers</button>
+                  <button class="dir-filter-btn" data-filter="passengers">👤 Passengers</button>
+                  <button class="dir-filter-btn" data-filter="waybills">📦 Waybills</button>
+                </div>
+                <div class="search-box">
+                  <input type="text" id="dirSearchInput" placeholder="Search by name, plate, ID, or phone..." />
+                </div>
+              </div>
+
+              <div id="directoryResults" class="directory-results-container">
+                <p>Loading directory records...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: SAFETY & EMERGENCY HUB ================= -->
+      <section id="tab-safety" class="view-panel">
+        <div class="safety-dashboard">
+          
+          <div class="banner-card safety-banner">
+            <div class="banner-text">
+              <h2>🛡️ Kano State Transit Safety & Emergency Network</h2>
+              <p>Direct lines to verified Kano State security commands, road traffic safety authorities, and certified tertiary medical emergency centers.</p>
+            </div>
+          </div>
+
+          <!-- Quick Call Emergency Grid -->
+          <div class="emergency-cards-grid" id="emergencyCardsGrid">
+            <!-- Populated via JS from /api/emergency -->
+          </div>
+
+          <!-- Transit & Waybill Safety Guidelines -->
+          <div class="safety-advisory-section">
+            <h3>📜 Vital Transit & Courier Guidelines for Kano</h3>
+            <div class="guidelines-grid">
+              <div class="guideline-card">
+                <h4>🚖 Adaidaita Sahu (Keke) Rules</h4>
+                <ul>
+                  <li>Check the <strong>KAROTA registration code</strong> painted visibly on the side of the tricycle.</li>
+                  <li>Avoid accepting unrequested rides from parked tricycles without other passengers at late hours around Bata or Kofar Ruwa.</li>
+                  <li>Standard daytime fare inside metropolis is ₦250 - ₦400 per drop.</li>
+                </ul>
+              </div>
+
+              <div class="guideline-card">
+                <h4>🛣️ Interstate Motor Park Manifest</h4>
+                <ul>
+                  <li><strong>Always enter your name and next-of-kin</strong> legibly on the union passenger manifest before departure.</li>
+                  <li>Board exclusively inside recognized union terminals (Unguwa Uku, Naibawa, Sabon Gari Luxury Terminal) rather than roadside pick-ups.</li>
+                  <li>Choose morning departures (6:00 AM - 10:00 AM) for Abuja, Kaduna, and Jos corridors.</li>
+                </ul>
+              </div>
+
+              <div class="guideline-card">
+                <h4>📦 Waybill & Cargo Security</h4>
+                <ul>
+                  <li>Demand an <strong>official printed or signed waybill slip</strong> showing the driver's phone number and bus registration plate.</li>
+                  <li>Take a clear photo of the driver, package, and waybill slip to send to the receiver in advance.</li>
+                  <li>Declare valuable goods (electronics, high-grade textiles) for union safety insurance coverage.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
 
-    <!-- Bottom Input Bar -->
-    <footer class="app-footer">
-      <div class="input-row">
-        <button id="voiceBtn" class="icon-btn mic-btn" title="Hold or Click to Speak (Hausa/English)">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
-            <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
-          </svg>
-        </button>
+    <!-- Bottom Navigation Bar for Mobile -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="tab-transit">
+        <span class="icon">🚖</span>
+        <span class="label">Transit</span>
+      </button>
+      <button class="nav-item" data-tab="tab-courier">
+        <span class="icon">📦</span>
+        <span class="label">Courier</span>
+      </button>
+      <button class="nav-item" data-tab="tab-register">
+        <span class="icon">📝</span>
+        <span class="label">Register</span>
+      </button>
+      <button class="nav-item" data-tab="tab-safety">
+        <span class="icon">🛡️</span>
+        <span class="label">Safety</span>
+      </button>
+    </nav>
+  </div>
 
-        <textarea id="messageInput" rows="1" placeholder="Ask route, fare range, or safety in Hausa or English..."></textarea>
-
-        <button id="sendBtn" class="icon-btn send-btn" title="Send Query">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-          </svg>
-        </button>
+  <!-- Digital Badge / Consignment Receipt Modal -->
+  <div id="receiptModal" class="modal hidden">
+    <div class="modal-content receipt-modal-box">
+      <div class="modal-header">
+        <h3 id="receiptTitle">📋 Official Registration Record</h3>
+        <button id="closeReceiptModal" class="close-btn">&times;</button>
       </div>
-      <div id="recordingStatus" class="recording-bar hidden">
-        <span class="pulsing-record-dot"></span>
-        <span id="recordingText">Listening (Hausa / English)...</span>
-        <button id="cancelRecordBtn" class="text-link">Cancel</button>
+      <div id="receiptBody" class="receipt-body">
+        <!-- Rendered dynamically -->
       </div>
-    </footer>
+      <div class="modal-actions">
+        <button id="printReceiptBtn" class="btn secondary">🖨️ Print / Save</button>
+        <button id="dismissReceiptBtn" class="btn primary">Done</button>
+      </div>
+    </div>
   </div>
 
   <!-- Report Fare Correction Modal -->
@@ -158,4 +803,3 @@
   <script src="/static/app.js"></script>
 </body>
 </html>
-

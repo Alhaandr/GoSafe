@@ -147,15 +147,23 @@
       </div>
       <div class="stat-card">
         <div class="stat-val" id="statCityRoutes">-</div>
-        <div class="stat-label">City Routes (Keke/Bus)</div>
+        <div class="stat-label">City Routes</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val" id="statIntercity">-</div>
-        <div class="stat-label">Intercity Routes</div>
+        <div class="stat-val" id="statDrivers">-</div>
+        <div class="stat-label">Registered Drivers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statPassengers">-</div>
+        <div class="stat-label">Registered Passengers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statWaybills">-</div>
+        <div class="stat-label">Active Waybills</div>
       </div>
       <div class="stat-card">
         <div class="stat-val" id="statPending">-</div>
-        <div class="stat-label">Pending Community Reports</div>
+        <div class="stat-label">Pending Fare Reports</div>
       </div>
     </div>
 
@@ -199,7 +207,9 @@
         const stats = data.database_stats;
         document.getElementById("statLocations").innerText = stats.locations || 0;
         document.getElementById("statCityRoutes").innerText = stats.city_routes || 0;
-        document.getElementById("statIntercity").innerText = stats.intercity_routes || 0;
+        document.getElementById("statDrivers").innerText = stats.registered_drivers || 0;
+        document.getElementById("statPassengers").innerText = stats.registered_passengers || 0;
+        document.getElementById("statWaybills").innerText = stats.registered_waybills || 0;
         document.getElementById("statPending").innerText = stats.community_corrections || 0;
       } catch (e) {
         console.error("Failed to load stats", e);

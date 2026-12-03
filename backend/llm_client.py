@@ -127,7 +127,50 @@ class LLMClient:
                     "You can also use the 'Report a Correction' button to submit current fares and help other commuters."
                 )
 
-        # 2. Grounded Answer for City Routes
+        # 2. Grounded Answer for Courier & Waybill Delivery
+        if mode == "courier":
+            r = routes[0]
+            origin = r.get("origin_name", "Kano Central")
+            dest = r.get("dest_name", "Destination")
+            mode_name = r.get("transport_mode", "Dispatch Courier")
+            min_fare = r.get("min_fare_ngn", 600)
+            max_fare = r.get("max_fare_ngn", 1200)
+            transfer = r.get("major_transfer_points", "Kano Dispatch Hub")
+            safety = r.get("safety_tips", "Ensure driver has verified GoSafe&Lux ID.")
+            advisory = r.get("time_advisory", "Active during daylight hours.")
+
+            if detected_lang == "hausa":
+                return (
+                    f"Aika Kayan Waybill / Courier: Daga {origin} zuwa {dest}\n"
+                    f"- Hanyar Aikawa: {mode_name}\n"
+                    f"- Kimanin Kudin Aikawa: Tsakanin ₦{min_fare:,} zuwa ₦{max_fare:,} (Dangane da nauyi da gaggawa)\n"
+                    f"- Wajen Tura Kaya / Tasha: {transfer}\n"
+                    f"- Shawarar Lokaci: {advisory}\n"
+                    f"- Shawarar Tsaro: {safety}\n\n"
+                    f"Shawarar GoSafe: Zaka iya amfani da shafin 'Courier & Delivery' a cikin manhaja don kiyasta kudin aikawa, yin rajistar waybill, ko bibiyar kaya da lambar tracking."
+                )
+            elif detected_lang == "pidgin":
+                return (
+                    f"Courier & Waybill Delivery: From {origin} to {dest}\n"
+                    f"- Delivery Method: {mode_name}\n"
+                    f"- Estimated Delivery Fee: ₦{min_fare:,} - ₦{max_fare:,} (Based on parcel weight & speed)\n"
+                    f"- Dispatch Hub / Terminal: {transfer}\n"
+                    f"- Schedule Advisory: {advisory}\n"
+                    f"- Safety Rule: {safety}\n\n"
+                    f"Tip: You fit use our 'Courier & Delivery' tab to calculate exact fees, book dispatch, and track your waybill."
+                )
+            else:
+                return (
+                    f"Courier & Waybill Delivery: From {origin} to {dest}\n"
+                    f"- Delivery Service: {mode_name}\n"
+                    f"- Estimated Delivery Fee: ₦{min_fare:,} - ₦{max_fare:,} (Dependent on weight, fragility & speed tier)\n"
+                    f"- Dispatch Hub & Departure Park: {transfer}\n"
+                    f"- Time Advisory: {advisory}\n"
+                    f"- Safety & Verification: {safety}\n\n"
+                    f"Notice: You can calculate exact rates, book parcel dispatch, register a waybill, and track delivery live using the 'Courier & Delivery' tab in the app."
+                )
+
+        # 3. Grounded Answer for City Routes
         if mode == "city":
             r = routes[0]
             origin = r.get("origin_name", "Origin")
